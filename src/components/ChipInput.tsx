@@ -112,6 +112,20 @@ export default function ChipInput({
           placeholder={chips.length === 0 ? placeholder : ""}
           className="flex-1 min-w-[60px] bg-transparent outline-none placeholder:text-muted text-sm py-0.5"
         />
+        {chips.length > 0 && (
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              onChange([]);
+              setInput("");
+              inputRef.current?.focus();
+            }}
+            className="text-muted hover:text-pref-hate-text text-xs cursor-pointer shrink-0 px-0.5"
+            title="Clear all"
+          >
+            ✕
+          </button>
+        )}
       </div>
 
       {showSuggestions && filtered.length > 0 && (

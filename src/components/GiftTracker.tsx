@@ -15,6 +15,7 @@ import { VILLAGER_PORTRAITS } from "@/data/villager-portraits";
 import AddGiftModal from "./AddGiftModal";
 import PreferenceMenu from "./PreferenceMenu";
 import ChipInput from "./ChipInput";
+import SortDropdown from "./SortDropdown";
 
 const PREF_LABEL: Record<string, string> = {
   love: "Love",
@@ -50,6 +51,8 @@ export default function GiftTracker({ username, onLogout, addToast }: GiftTracke
   } | null>(null);
   const [showResetConfirm, setShowResetConfirm] = useState(false);
   const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
+  const [showAddVillager, setShowAddVillager] = useState(false);
+  const [hiddenVillagers, setHiddenVillagers] = useState<Set<string>>(new Set());
   const [saveStatus, setSaveStatus] = useState<"saved" | "saving" | "error">("saved");
   const [giftColWidth, setGiftColWidth] = useState(160);
   const [showFilters, setShowFilters] = useState(false);
@@ -160,6 +163,24 @@ export default function GiftTracker({ username, onLogout, addToast }: GiftTracke
     [data, persist]
   );
 
+  const hideVillager = useCallback((name: string) => {
+    setHiddenVillagers((prev) => new Set(prev).add(name));
+  }, []);
+
+  const showVillager = useCallback((name: string) => {
+    setHiddenVillagers((prev) => {
+      const next = new Set(prev);
+      next.delete(name);
+      return next;
+    });
+    setShowAddVillager(false);
+  }, []);
+
+  const showAllVillagers = useCallback(() => {
+    setHiddenVillagers(new Set());
+    setShowAddVillager(false);
+  }, []);
+
   const handleReset = useCallback(async () => {
     const resetted = await resetDataToAPI();
     setData(resetted);
@@ -216,8 +237,9 @@ export default function GiftTracker({ username, onLogout, addToast }: GiftTracke
   const sortedVillagers = [...data.villagers]
     .filter(
       (v) =>
-        villagerChips.length === 0 ||
-        villagerChips.some((chip) => v.name.toLowerCase().includes(chip.toLowerCase()))
+        !hiddenVillagers.has(v.name) &&
+        (villagerChips.length === 0 ||
+          villagerChips.some((chip) => v.name.toLowerCase().includes(chip.toLowerCase())))
     )
     .sort((a, b) => {
       if (villagerSort === "alpha-asc") return a.name.localeCompare(b.name);
@@ -258,8 +280,50 @@ export default function GiftTracker({ username, onLogout, addToast }: GiftTracke
               onClick={() => setShowAddModal(true)}
               className="px-2.5 sm:px-3 py-1.5 bg-accent text-white text-xs font-medium rounded-lg hover:bg-accent/90 transition-colors cursor-pointer"
             >
-              + <span className="hidden sm:inline">Add Gift</span><span className="sm:hidden">Add</span>
+              + <span className="hidden sm:inline">Add Gift</span><span className="sm:hidden">Gift</span>
             </button>
+            {hiddenVillagers.size > 0 && (
+              <div className="relative">
+                <button
+                  onClick={() => setShowAddVillager(!showAddVillager)}
+                  className="px-2.5 sm:px-3 py-1.5 text-foreground text-xs font-medium border border-border rounded-lg hover:bg-surface-hover transition-colors cursor-pointer"
+                >
+                  <span className="hidden sm:inline">Show ({hiddenVillagers.size} hidden)</span>
+                  <span className="sm:hidden">{hiddenVillagers.size} hidden</span>
+                </button>
+                {showAddVillager && (
+                  <div className="absolute z-50 top-full right-0 mt-1 bg-surface border border-border rounded-lg shadow-lg max-h-60 overflow-y-auto min-w-[160px]">
+                    <button
+                      onClick={showAllVillagers}
+                      className="w-full px-3 py-1.5 text-left text-sm text-accent font-medium hover:bg-surface-hover transition-colors cursor-pointer border-b border-border"
+                    >
+                      Show All
+                    </button>
+                    {[...hiddenVillagers].sort().map((name) => (
+                      <button
+                        key={name}
+                        onClick={() => showVillager(name)}
+                        className="w-full px-3 py-1.5 text-left text-sm hover:bg-surface-hover transition-colors cursor-pointer flex items-center gap-2"
+                      >
+                        {VILLAGER_PORTRAITS[name] ? (
+                          <Image
+                            src={VILLAGER_PORTRAITS[name]}
+                            alt={name}
+                            width={20}
+                            height={20}
+                            className="rounded-full"
+                            unoptimized
+                          />
+                        ) : (
+                          <span className="w-5 h-5 rounded-full bg-surface-warm flex items-center justify-center text-[8px] font-bold text-muted">{name[0]}</span>
+                        )}
+                        {name}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
             <button
               onClick={() => setShowResetConfirm(true)}
               className="hidden sm:inline-flex px-3 py-1.5 text-muted text-xs border border-border rounded-lg hover:bg-surface-hover transition-colors cursor-pointer"
@@ -307,25 +371,29 @@ export default function GiftTracker({ username, onLogout, addToast }: GiftTracke
             />
           </div>
           <div className="flex gap-2">
-            <select
-              value={giftSort}
-              onChange={(e) => setGiftSort(e.target.value as GiftSort)}
-              className="flex-1 sm:flex-none px-2 py-1.5 bg-surface-warm border border-border rounded-lg text-xs focus:outline-none cursor-pointer"
-            >
-              <option value="default">Gifts: Default</option>
-              <option value="alpha-asc">Gifts: A → Z</option>
-              <option value="alpha-desc">Gifts: Z → A</option>
-            </select>
-            <select
-              value={villagerSort}
-              onChange={(e) => setVillagerSort(e.target.value as VillagerSort)}
-              className="flex-1 sm:flex-none px-2 py-1.5 bg-surface-warm border border-border rounded-lg text-xs focus:outline-none cursor-pointer"
-            >
-              <option value="alpha-asc">Villagers: A → Z</option>
-              <option value="alpha-desc">Villagers: Z → A</option>
-              <option value="hearts-desc">Hearts ↓</option>
-              <option value="hearts-asc">Hearts ↑</option>
-            </select>
+            <div className="flex-1 sm:flex-none sm:min-w-[130px]">
+              <SortDropdown
+                value={giftSort}
+                onChange={(v) => setGiftSort(v as GiftSort)}
+                options={[
+                  { value: "default", label: "Gifts: Default" },
+                  { value: "alpha-asc", label: "Gifts: A → Z" },
+                  { value: "alpha-desc", label: "Gifts: Z → A" },
+                ]}
+              />
+            </div>
+            <div className="flex-1 sm:flex-none sm:min-w-[130px]">
+              <SortDropdown
+                value={villagerSort}
+                onChange={(v) => setVillagerSort(v as VillagerSort)}
+                options={[
+                  { value: "alpha-asc", label: "Villagers: A → Z" },
+                  { value: "alpha-desc", label: "Villagers: Z → A" },
+                  { value: "hearts-desc", label: "Hearts ↓" },
+                  { value: "hearts-asc", label: "Hearts ↑" },
+                ]}
+              />
+            </div>
             <button
               onClick={() => setShowResetConfirm(true)}
               className="sm:hidden px-3 py-1.5 text-muted text-xs border border-border rounded-lg hover:bg-surface-hover transition-colors cursor-pointer"
@@ -398,7 +466,7 @@ export default function GiftTracker({ username, onLogout, addToast }: GiftTracke
         ) : (
           <div
             className="tracker-scroll rounded-xl border border-border bg-surface shadow-sm"
-            onClick={() => setPrefMenu(null)}
+            onClick={() => { setPrefMenu(null); setShowAddVillager(false); }}
           >
             <table className="border-collapse">
               <thead className="sticky top-0 z-20">
@@ -420,8 +488,15 @@ export default function GiftTracker({ username, onLogout, addToast }: GiftTracke
                   {sortedVillagers.map((v) => (
                     <th
                       key={v.name}
-                      className="bg-surface px-1 py-2 text-center border-b border-r border-border w-[56px] min-w-[56px] max-w-[56px] sm:w-[72px] sm:min-w-[72px] sm:max-w-[72px]"
+                      className="group/villager bg-surface px-1 py-2 text-center border-b border-r border-border w-[56px] min-w-[56px] max-w-[56px] sm:w-[72px] sm:min-w-[72px] sm:max-w-[72px] relative"
                     >
+                      <button
+                        onClick={() => hideVillager(v.name)}
+                        className="absolute top-0.5 right-0.5 opacity-0 group-hover/villager:opacity-100 text-[9px] text-muted hover:text-pref-hate-text transition-all cursor-pointer z-10 w-3.5 h-3.5 flex items-center justify-center rounded-full hover:bg-pref-hate"
+                        title={`Hide ${v.name}`}
+                      >
+                        ✕
+                      </button>
                       <div className="flex flex-col items-center gap-0.5 sm:gap-1">
                         {VILLAGER_PORTRAITS[v.name] ? (
                           <Image
