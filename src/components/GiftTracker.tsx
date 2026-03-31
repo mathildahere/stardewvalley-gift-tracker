@@ -3,11 +3,10 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import Image from "next/image";
 import { TrackerData, Preference, GiftEntry, Villager } from "@/types";
+import { ToastMessage } from "@/components/Toast";
 import {
   loadData,
   saveData,
-  exportData,
-  importData,
   loadDataFromAPI,
   saveDataToAPI,
   resetDataToAPI,
@@ -33,9 +32,10 @@ const DEBOUNCE_MS = 2000;
 interface GiftTrackerProps {
   username: string;
   onLogout: () => void;
+  addToast: (text: string, type?: ToastMessage["type"]) => void;
 }
 
-export default function GiftTracker({ username, onLogout }: GiftTrackerProps) {
+export default function GiftTracker({ username, onLogout, addToast }: GiftTrackerProps) {
   const [data, setData] = useState<TrackerData | null>(null);
   const [giftChips, setGiftChips] = useState<string[]>([]);
   const [villagerChips, setVillagerChips] = useState<string[]>([]);
@@ -50,10 +50,9 @@ export default function GiftTracker({ username, onLogout }: GiftTrackerProps) {
   } | null>(null);
   const [showResetConfirm, setShowResetConfirm] = useState(false);
   const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
-  const [importError, setImportError] = useState("");
   const [saveStatus, setSaveStatus] = useState<"saved" | "saving" | "error">("saved");
   const [giftColWidth, setGiftColWidth] = useState(160);
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [showFilters, setShowFilters] = useState(false);
   const resizing = useRef(false);
   const startX = useRef(0);
   const startW = useRef(0);
@@ -143,8 +142,9 @@ export default function GiftTracker({ username, onLogout }: GiftTrackerProps) {
       }
       persist(newData);
       setShowAddModal(false);
+      addToast(`Added "${giftName}" to tracker`);
     },
-    [data, persist]
+    [data, persist, addToast]
   );
 
   const removeGift = useCallback(
@@ -164,26 +164,8 @@ export default function GiftTracker({ username, onLogout }: GiftTrackerProps) {
     const resetted = await resetDataToAPI();
     setData(resetted);
     setShowResetConfirm(false);
-  }, []);
-
-  const handleImport = useCallback(
-    async (e: React.ChangeEvent<HTMLInputElement>) => {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      setImportError("");
-      try {
-        const imported = await importData(file);
-        setData(imported);
-        setSaveStatus("saving");
-        await saveDataToAPI(imported);
-        setSaveStatus("saved");
-      } catch (err) {
-        setImportError(err instanceof Error ? err.message : "Import failed");
-      }
-      if (fileInputRef.current) fileInputRef.current.value = "";
-    },
-    []
-  );
+    addToast("Data reset to default");
+  }, [addToast]);
 
   const handleLogout = useCallback(async () => {
     await fetch("/api/auth/logout", { method: "POST" });
@@ -249,96 +231,43 @@ export default function GiftTracker({ username, onLogout }: GiftTrackerProps) {
     0
   );
 
+  const emptyState = data.gifts.length === 0;
+
   return (
     <div className="min-h-screen flex flex-col">
       {/* Header */}
-      <header className="bg-surface border-b border-border px-5 py-3">
-        <div className="flex items-center gap-4 mb-3">
+      <header className="bg-surface border-b border-border px-3 sm:px-5 py-3">
+        {/* Top bar: logo + actions */}
+        <div className="flex items-center justify-between gap-3 mb-2 sm:mb-3">
           <div className="flex items-center gap-2.5 shrink-0">
             <div className="w-8 h-8 bg-accent rounded-lg flex items-center justify-center">
               <span className="text-white font-bold text-sm">S</span>
             </div>
             <div>
-              <h1 className="text-base font-bold tracking-tight text-foreground leading-tight">
+              <h1 className="text-sm sm:text-base font-bold tracking-tight text-foreground leading-tight">
                 Stardew Gift Tracker
               </h1>
               <p className="text-[10px] text-muted leading-tight">
-                {data.villagers.length} villagers · {data.gifts.length} gifts · {totalGiven}{" "}
-                given
+                {data.villagers.length} villagers · {data.gifts.length} gifts · {totalGiven} given
               </p>
             </div>
-          </div>
-
-          <div className="flex items-center gap-2 flex-1 min-w-0">
-            <ChipInput
-              chips={giftChips}
-              onChange={setGiftChips}
-              placeholder="Search gifts..."
-              suggestions={data.gifts}
-            />
-            <ChipInput
-              chips={villagerChips}
-              onChange={setVillagerChips}
-              placeholder="Search villagers..."
-              suggestions={data.villagers.map((v) => v.name)}
-            />
-            <select
-              value={giftSort}
-              onChange={(e) => setGiftSort(e.target.value as GiftSort)}
-              className="px-2 py-1.5 bg-surface-warm border border-border rounded-lg text-xs focus:outline-none cursor-pointer shrink-0"
-            >
-              <option value="default">Gifts: Default</option>
-              <option value="alpha-asc">Gifts: A → Z</option>
-              <option value="alpha-desc">Gifts: Z → A</option>
-            </select>
-            <select
-              value={villagerSort}
-              onChange={(e) => setVillagerSort(e.target.value as VillagerSort)}
-              className="px-2 py-1.5 bg-surface-warm border border-border rounded-lg text-xs focus:outline-none cursor-pointer shrink-0"
-            >
-              <option value="alpha-asc">Villagers: A → Z</option>
-              <option value="alpha-desc">Villagers: Z → A</option>
-              <option value="hearts-desc">Villagers: Hearts ↓</option>
-              <option value="hearts-asc">Villagers: Hearts ↑</option>
-            </select>
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">
             <button
               onClick={() => setShowAddModal(true)}
-              className="px-3 py-1.5 bg-accent text-white text-xs font-medium rounded-lg hover:bg-accent/90 transition-colors cursor-pointer"
+              className="px-2.5 sm:px-3 py-1.5 bg-accent text-white text-xs font-medium rounded-lg hover:bg-accent/90 transition-colors cursor-pointer"
             >
-              + Add Gift
+              + <span className="hidden sm:inline">Add Gift</span><span className="sm:hidden">Add</span>
             </button>
-            <button
-              onClick={exportData}
-              className="px-3 py-1.5 text-foreground text-xs border border-border rounded-lg hover:bg-surface-hover transition-colors cursor-pointer"
-              title="Download your tracker data as a JSON file"
-            >
-              Export
-            </button>
-            <button
-              onClick={() => fileInputRef.current?.click()}
-              className="px-3 py-1.5 text-foreground text-xs border border-border rounded-lg hover:bg-surface-hover transition-colors cursor-pointer"
-              title="Load tracker data from a JSON file"
-            >
-              Import
-            </button>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept=".json"
-              className="hidden"
-              onChange={handleImport}
-            />
             <button
               onClick={() => setShowResetConfirm(true)}
-              className="px-3 py-1.5 text-muted text-xs border border-border rounded-lg hover:bg-surface-hover transition-colors cursor-pointer"
+              className="hidden sm:inline-flex px-3 py-1.5 text-muted text-xs border border-border rounded-lg hover:bg-surface-hover transition-colors cursor-pointer"
             >
               Reset
             </button>
-            <div className="w-px h-5 bg-border mx-0.5" />
-            <span className="text-xs text-muted">{username}</span>
+            <div className="w-px h-5 bg-border mx-0.5 hidden sm:block" />
+            <span className="text-xs text-muted hidden md:inline">{username}</span>
             <button
               onClick={handleLogout}
               className="px-2.5 py-1.5 text-muted text-xs border border-border rounded-lg hover:bg-surface-hover transition-colors cursor-pointer"
@@ -349,8 +278,65 @@ export default function GiftTracker({ username, onLogout }: GiftTrackerProps) {
           </div>
         </div>
 
+        {/* Filters toggle (mobile) / inline (desktop) */}
+        <div className="sm:hidden mb-2">
+          <button
+            onClick={() => setShowFilters(!showFilters)}
+            className="w-full flex items-center justify-between px-3 py-2 bg-surface-warm border border-border rounded-lg text-xs text-muted cursor-pointer"
+          >
+            <span>Filters & Sort</span>
+            <span className={`transition-transform ${showFilters ? "rotate-180" : ""}`}>▾</span>
+          </button>
+        </div>
+
+        <div className={`${showFilters ? "flex" : "hidden"} sm:flex flex-col sm:flex-row items-stretch sm:items-center gap-2`}>
+          <div className="flex-1 min-w-0">
+            <ChipInput
+              chips={giftChips}
+              onChange={setGiftChips}
+              placeholder="Search gifts..."
+              suggestions={data.gifts}
+            />
+          </div>
+          <div className="flex-1 min-w-0">
+            <ChipInput
+              chips={villagerChips}
+              onChange={setVillagerChips}
+              placeholder="Search villagers..."
+              suggestions={data.villagers.map((v) => v.name)}
+            />
+          </div>
+          <div className="flex gap-2">
+            <select
+              value={giftSort}
+              onChange={(e) => setGiftSort(e.target.value as GiftSort)}
+              className="flex-1 sm:flex-none px-2 py-1.5 bg-surface-warm border border-border rounded-lg text-xs focus:outline-none cursor-pointer"
+            >
+              <option value="default">Gifts: Default</option>
+              <option value="alpha-asc">Gifts: A → Z</option>
+              <option value="alpha-desc">Gifts: Z → A</option>
+            </select>
+            <select
+              value={villagerSort}
+              onChange={(e) => setVillagerSort(e.target.value as VillagerSort)}
+              className="flex-1 sm:flex-none px-2 py-1.5 bg-surface-warm border border-border rounded-lg text-xs focus:outline-none cursor-pointer"
+            >
+              <option value="alpha-asc">Villagers: A → Z</option>
+              <option value="alpha-desc">Villagers: Z → A</option>
+              <option value="hearts-desc">Hearts ↓</option>
+              <option value="hearts-asc">Hearts ↑</option>
+            </select>
+            <button
+              onClick={() => setShowResetConfirm(true)}
+              className="sm:hidden px-3 py-1.5 text-muted text-xs border border-border rounded-lg hover:bg-surface-hover transition-colors cursor-pointer"
+            >
+              Reset
+            </button>
+          </div>
+        </div>
+
         {/* Legend */}
-        <div className="flex items-center gap-2.5 text-[10px] text-muted">
+        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[10px] text-muted mt-2">
           <span className="flex items-center gap-1">
             <span className="w-2.5 h-2.5 rounded-sm bg-pref-love inline-block border border-pref-love-strong" />
             Love
@@ -375,8 +361,8 @@ export default function GiftTracker({ username, onLogout }: GiftTrackerProps) {
             <span className="w-2.5 h-2.5 rounded-sm bg-surface-warm inline-block border-2 border-accent" />
             Given
           </span>
-          <span className="text-muted ml-1">
-            Click cell = toggle given · Right-click = set preference
+          <span className="text-muted hidden md:inline ml-1">
+            Click = toggle given · Right-click = preference
           </span>
           {saveStatus === "saving" && (
             <span className="ml-auto text-muted animate-pulse">Saving...</span>
@@ -391,91 +377,110 @@ export default function GiftTracker({ username, onLogout }: GiftTrackerProps) {
       </header>
 
       {/* Grid */}
-      <main className="flex-1 px-5 py-3">
-        <div
-          className="tracker-scroll rounded-xl border border-border bg-surface shadow-sm"
-          onClick={() => setPrefMenu(null)}
-        >
-          <table className="border-collapse">
-            <thead className="sticky top-0 z-20">
-              <tr>
-                <th
-                  className="sticky left-0 z-30 bg-surface border-b border-r border-border text-left text-[10px] font-semibold text-muted uppercase tracking-wider select-none relative"
-                  style={{
-                    width: giftColWidth,
-                    minWidth: giftColWidth,
-                    maxWidth: giftColWidth,
-                  }}
-                >
-                  <span className="px-3 py-3 block">Gift</span>
-                  <div
-                    onMouseDown={handleResizeStart}
-                    className="absolute right-0 top-0 bottom-0 w-1.5 cursor-col-resize hover:bg-accent/30 transition-colors"
-                  />
-                </th>
-                {sortedVillagers.map((v) => (
+      <main className="flex-1 px-2 sm:px-5 py-2 sm:py-3">
+        {emptyState ? (
+          <div className="flex flex-col items-center justify-center py-20 text-center">
+            <div className="w-16 h-16 bg-surface-warm rounded-2xl flex items-center justify-center mb-4">
+              <span className="text-3xl">🎁</span>
+            </div>
+            <h2 className="text-lg font-semibold text-foreground mb-1">No gifts yet</h2>
+            <p className="text-sm text-muted mb-4 max-w-xs">
+              Start by adding gifts to track. You can fetch villager preferences
+              automatically from the Stardew Valley wiki.
+            </p>
+            <button
+              onClick={() => setShowAddModal(true)}
+              className="px-4 py-2 bg-accent text-white text-sm font-medium rounded-lg hover:bg-accent/90 transition-colors cursor-pointer"
+            >
+              + Add Your First Gift
+            </button>
+          </div>
+        ) : (
+          <div
+            className="tracker-scroll rounded-xl border border-border bg-surface shadow-sm"
+            onClick={() => setPrefMenu(null)}
+          >
+            <table className="border-collapse">
+              <thead className="sticky top-0 z-20">
+                <tr>
                   <th
-                    key={v.name}
-                    className="bg-surface px-1 py-2 text-center border-b border-r border-border w-[72px] min-w-[72px] max-w-[72px]"
+                    className="sticky left-0 z-30 bg-surface border-b border-r border-border text-left text-[10px] font-semibold text-muted uppercase tracking-wider select-none relative"
+                    style={{
+                      width: giftColWidth,
+                      minWidth: giftColWidth,
+                      maxWidth: giftColWidth,
+                    }}
                   >
-                    <div className="flex flex-col items-center gap-1">
-                      {VILLAGER_PORTRAITS[v.name] ? (
-                        <Image
-                          src={VILLAGER_PORTRAITS[v.name]}
-                          alt={v.name}
-                          width={32}
-                          height={32}
-                          className="rounded-full border border-border"
-                          unoptimized
-                        />
-                      ) : (
-                        <div className="w-8 h-8 rounded-full bg-surface-warm border border-border flex items-center justify-center text-[10px] font-bold text-muted">
-                          {v.name[0]}
-                        </div>
-                      )}
-                      <span className="text-[10px] font-semibold text-foreground leading-tight truncate w-full">
-                        {v.name}
-                      </span>
-                      <div className="flex items-center gap-px">
-                        <button
-                          onClick={() => updateHearts(v.name, v.hearts - 1)}
-                          className="text-[10px] text-muted hover:text-foreground leading-none cursor-pointer px-0.5"
-                        >
-                          −
-                        </button>
-                        <span className="text-[10px] text-pref-hate-text tabular-nums">
-                          {v.hearts}♥
-                        </span>
-                        <button
-                          onClick={() => updateHearts(v.name, v.hearts + 1)}
-                          className="text-[10px] text-muted hover:text-foreground leading-none cursor-pointer px-0.5"
-                        >
-                          +
-                        </button>
-                      </div>
-                    </div>
+                    <span className="px-3 py-3 block">Gift</span>
+                    <div
+                      onMouseDown={handleResizeStart}
+                      className="absolute right-0 top-0 bottom-0 w-1.5 cursor-col-resize hover:bg-accent/30 transition-colors hidden sm:block"
+                    />
                   </th>
-                ))}
-              </tr>
-            </thead>
+                  {sortedVillagers.map((v) => (
+                    <th
+                      key={v.name}
+                      className="bg-surface px-1 py-2 text-center border-b border-r border-border w-[56px] min-w-[56px] max-w-[56px] sm:w-[72px] sm:min-w-[72px] sm:max-w-[72px]"
+                    >
+                      <div className="flex flex-col items-center gap-0.5 sm:gap-1">
+                        {VILLAGER_PORTRAITS[v.name] ? (
+                          <Image
+                            src={VILLAGER_PORTRAITS[v.name]}
+                            alt={v.name}
+                            width={32}
+                            height={32}
+                            className="rounded-full border border-border w-6 h-6 sm:w-8 sm:h-8"
+                            unoptimized
+                          />
+                        ) : (
+                          <div className="w-6 h-6 sm:w-8 sm:h-8 rounded-full bg-surface-warm border border-border flex items-center justify-center text-[10px] font-bold text-muted">
+                            {v.name[0]}
+                          </div>
+                        )}
+                        <span className="text-[9px] sm:text-[10px] font-semibold text-foreground leading-tight truncate w-full">
+                          {v.name}
+                        </span>
+                        <div className="flex items-center gap-px">
+                          <button
+                            onClick={() => updateHearts(v.name, v.hearts - 1)}
+                            className="text-[10px] text-muted hover:text-foreground leading-none cursor-pointer px-0.5"
+                          >
+                            −
+                          </button>
+                          <span className="text-[10px] text-pref-hate-text tabular-nums">
+                            {v.hearts}♥
+                          </span>
+                          <button
+                            onClick={() => updateHearts(v.name, v.hearts + 1)}
+                            className="text-[10px] text-muted hover:text-foreground leading-none cursor-pointer px-0.5"
+                          >
+                            +
+                          </button>
+                        </div>
+                      </div>
+                    </th>
+                  ))}
+                </tr>
+              </thead>
 
-            <tbody>
-              {filteredGifts.map((gift) => (
-                <GiftRow
-                  key={gift}
-                  gift={gift}
-                  villagers={sortedVillagers}
-                  giftColWidth={giftColWidth}
-                  onToggleGiven={toggleGiven}
-                  onContextMenu={(villager, x, y) =>
-                    setPrefMenu({ villager, gift, x, y })
-                  }
-                  onRemove={(g) => setDeleteConfirm(g)}
-                />
-              ))}
-            </tbody>
-          </table>
-        </div>
+              <tbody>
+                {filteredGifts.map((gift) => (
+                  <GiftRow
+                    key={gift}
+                    gift={gift}
+                    villagers={sortedVillagers}
+                    giftColWidth={giftColWidth}
+                    onToggleGiven={toggleGiven}
+                    onContextMenu={(villager, x, y) =>
+                      setPrefMenu({ villager, gift, x, y })
+                    }
+                    onRemove={(g) => setDeleteConfirm(g)}
+                  />
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </main>
 
       {prefMenu && (
@@ -503,11 +508,11 @@ export default function GiftTracker({ username, onLogout }: GiftTrackerProps) {
 
       {deleteConfirm && (
         <div
-          className="fixed inset-0 bg-black/20 flex items-center justify-center z-50"
+          className="fixed inset-0 bg-black/20 flex items-center justify-center z-50 p-4"
           onClick={() => setDeleteConfirm(null)}
         >
           <div
-            className="bg-surface border border-border rounded-xl p-6 max-w-sm shadow-lg animate-scale-in"
+            className="bg-surface border border-border rounded-xl p-5 sm:p-6 w-full max-w-sm shadow-lg animate-scale-in"
             onClick={(e) => e.stopPropagation()}
           >
             <h3 className="text-base font-semibold mb-2">Remove gift?</h3>
@@ -538,11 +543,11 @@ export default function GiftTracker({ username, onLogout }: GiftTrackerProps) {
 
       {showResetConfirm && (
         <div
-          className="fixed inset-0 bg-black/20 flex items-center justify-center z-50"
+          className="fixed inset-0 bg-black/20 flex items-center justify-center z-50 p-4"
           onClick={() => setShowResetConfirm(false)}
         >
           <div
-            className="bg-surface border border-border rounded-xl p-6 max-w-sm shadow-lg animate-scale-in"
+            className="bg-surface border border-border rounded-xl p-5 sm:p-6 w-full max-w-sm shadow-lg animate-scale-in"
             onClick={(e) => e.stopPropagation()}
           >
             <h3 className="text-base font-semibold mb-2">Reset all data?</h3>
@@ -564,20 +569,6 @@ export default function GiftTracker({ username, onLogout }: GiftTrackerProps) {
                 Yes, Reset
               </button>
             </div>
-          </div>
-        </div>
-      )}
-
-      {importError && (
-        <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 animate-fade-in">
-          <div className="bg-pref-hate border border-pref-hate-strong text-pref-hate-text px-4 py-2.5 rounded-lg shadow-lg flex items-center gap-3 text-sm">
-            <span>{importError}</span>
-            <button
-              onClick={() => setImportError("")}
-              className="text-pref-hate-text/60 hover:text-pref-hate-text cursor-pointer"
-            >
-              ✕
-            </button>
           </div>
         </div>
       )}
@@ -603,7 +594,7 @@ function GiftRow({
   return (
     <tr className="group/row">
       <td
-        className="sticky left-0 z-10 bg-surface group-hover/row:bg-surface-warm px-3 py-2 text-sm border-b border-r border-border transition-colors"
+        className="sticky left-0 z-10 bg-surface group-hover/row:bg-surface-warm px-3 py-2 text-xs sm:text-sm border-b border-r border-border transition-colors"
         style={{
           width: giftColWidth,
           minWidth: giftColWidth,
@@ -635,7 +626,7 @@ function GiftRow({
         return (
           <td
             key={v.name}
-            className={`${prefClass} ${given ? "cell-given" : ""} w-[72px] min-w-[72px] max-w-[72px] px-1 py-2 text-center border-b border-r border-border cursor-pointer transition-colors text-[11px] font-medium`}
+            className={`${prefClass} ${given ? "cell-given" : ""} w-[56px] min-w-[56px] max-w-[56px] sm:w-[72px] sm:min-w-[72px] sm:max-w-[72px] px-1 py-2 text-center border-b border-r border-border cursor-pointer transition-colors text-[11px] font-medium`}
             onClick={() => onToggleGiven(v.name, gift)}
             onContextMenu={(e) => {
               e.preventDefault();

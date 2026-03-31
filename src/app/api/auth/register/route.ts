@@ -2,7 +2,25 @@ import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { getSupabase } from "@/lib/supabase";
 import { getSession } from "@/lib/session";
-import { INITIAL_DATA } from "@/data/initial-data";
+import { TrackerData } from "@/types";
+
+const ALL_VILLAGERS = [
+  "Abigail","Alex","Caroline","Clint","Demetrius","Dwarf","Elliott",
+  "Emily","Evelyn","George","Gus","Haley","Harvey","Jas","Jodi","Kent",
+  "Krobus","Leah","Leo","Lewis","Linus","Marnie","Maru","Pam","Penny",
+  "Pierre","Robin","Sam","Sandy","Sebastian","Shane","Vincent","Willy","Wizard",
+];
+
+function blankData(): TrackerData {
+  return {
+    gifts: [],
+    villagers: ALL_VILLAGERS.map((name) => ({
+      name,
+      hearts: 0,
+      gifts: {},
+    })),
+  };
+}
 
 export async function POST(req: Request) {
   try {
@@ -61,7 +79,7 @@ export async function POST(req: Request) {
 
     await supabase.from("tracker_data").insert({
       user_id: user.id,
-      data: INITIAL_DATA,
+      data: blankData(),
     });
 
     const session = await getSession();

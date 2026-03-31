@@ -77,7 +77,7 @@ export default function ChipInput({
   return (
     <div className="relative">
       <div
-        className="flex items-center gap-1 flex-wrap px-2 py-1 bg-surface-warm border border-border rounded-lg text-sm min-w-[180px] focus-within:ring-2 focus-within:ring-accent/30 focus-within:border-accent/50 cursor-text"
+        className="flex items-center gap-1 flex-wrap px-2 py-1 bg-surface-warm border border-border rounded-lg text-sm min-w-0 sm:min-w-[180px] focus-within:ring-2 focus-within:ring-accent/30 focus-within:border-accent/50 cursor-text"
         onClick={() => inputRef.current?.focus()}
       >
         <SearchIcon className="text-muted shrink-0" />

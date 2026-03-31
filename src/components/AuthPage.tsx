@@ -4,9 +4,10 @@ import { useState } from "react";
 
 interface AuthPageProps {
   onAuth: (username: string) => void;
+  onRegister: (username: string) => void;
 }
 
-export default function AuthPage({ onAuth }: AuthPageProps) {
+export default function AuthPage({ onAuth, onRegister }: AuthPageProps) {
   const [mode, setMode] = useState<"login" | "register">("login");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -32,7 +33,11 @@ export default function AuthPage({ onAuth }: AuthPageProps) {
         return;
       }
 
-      onAuth(data.username);
+      if (mode === "register") {
+        onRegister(data.username);
+      } else {
+        onAuth(data.username);
+      }
     } catch {
       setError("Network error. Please try again.");
     } finally {
@@ -60,7 +65,7 @@ export default function AuthPage({ onAuth }: AuthPageProps) {
             <button
               type="button"
               onClick={() => { setMode("login"); setError(""); }}
-              className={`flex-1 py-2 text-sm font-medium rounded-md transition-colors ${
+              className={`flex-1 py-2 text-sm font-medium rounded-md transition-colors cursor-pointer ${
                 mode === "login"
                   ? "bg-surface text-foreground shadow-sm"
                   : "text-muted hover:text-foreground"
@@ -71,7 +76,7 @@ export default function AuthPage({ onAuth }: AuthPageProps) {
             <button
               type="button"
               onClick={() => { setMode("register"); setError(""); }}
-              className={`flex-1 py-2 text-sm font-medium rounded-md transition-colors ${
+              className={`flex-1 py-2 text-sm font-medium rounded-md transition-colors cursor-pointer ${
                 mode === "register"
                   ? "bg-surface text-foreground shadow-sm"
                   : "text-muted hover:text-foreground"
@@ -135,7 +140,7 @@ export default function AuthPage({ onAuth }: AuthPageProps) {
               disabled={loading}
               className="w-full py-2.5 text-sm font-medium text-white bg-accent rounded-lg
                 hover:bg-accent/90 disabled:opacity-50 disabled:cursor-not-allowed
-                transition-colors"
+                transition-colors cursor-pointer"
             >
               {loading
                 ? "..."
@@ -153,7 +158,7 @@ export default function AuthPage({ onAuth }: AuthPageProps) {
           <button
             type="button"
             onClick={() => { setMode(mode === "login" ? "register" : "login"); setError(""); }}
-            className="text-accent hover:underline"
+            className="text-accent hover:underline cursor-pointer"
           >
             {mode === "login" ? "Register" : "Sign in"}
           </button>
