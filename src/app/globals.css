@@ -1,26 +1,90 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
+  --color-background: #fefcf6;
+  --color-foreground: #3c3226;
+  --color-surface: #ffffff;
+  --color-surface-warm: #faf6ee;
+  --color-surface-hover: #f5f0e5;
+  --color-border: #e8e0d0;
+  --color-border-strong: #d4c9b5;
+  --color-muted: #9c8e7c;
+  --color-accent: #5c8a3c;
+  --color-accent-light: #e8f5dd;
+
+  --color-pref-love: #ede9fe;
+  --color-pref-love-text: #7c3aed;
+  --color-pref-love-strong: #c4b5fd;
+  --color-pref-like: #dcfce7;
+  --color-pref-like-text: #16a34a;
+  --color-pref-like-strong: #86efac;
+  --color-pref-neutral: #fef9c3;
+  --color-pref-neutral-text: #a16207;
+  --color-pref-neutral-strong: #fde047;
+  --color-pref-dislike: #ffedd5;
+  --color-pref-dislike-text: #ea580c;
+  --color-pref-dislike-strong: #fdba74;
+  --color-pref-hate: #fee2e2;
+  --color-pref-hate-text: #dc2626;
+  --color-pref-hate-strong: #fca5a5;
+
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+body {
+  background: var(--color-background);
+  color: var(--color-foreground);
+  font-family: var(--font-mono), "Courier New", Courier, monospace;
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* Preference cell backgrounds */
+.pref-love    { background: var(--color-pref-love); color: var(--color-pref-love-text); }
+.pref-like    { background: var(--color-pref-like); color: var(--color-pref-like-text); }
+.pref-neutral { background: var(--color-pref-neutral); color: var(--color-pref-neutral-text); }
+.pref-dislike { background: var(--color-pref-dislike); color: var(--color-pref-dislike-text); }
+.pref-hate    { background: var(--color-pref-hate); color: var(--color-pref-hate-text); }
+.pref-empty   { background: var(--color-surface-warm); color: var(--color-muted); }
+
+.pref-love:hover    { background: #ddd6fe; }
+.pref-like:hover    { background: #bbf7d0; }
+.pref-neutral:hover { background: #fef08a; }
+.pref-dislike:hover { background: #fed7aa; }
+.pref-hate:hover    { background: #fecaca; }
+.pref-empty:hover   { background: var(--color-surface-hover); }
+
+/* Given state overlay */
+.cell-given {
+  box-shadow: inset 0 0 0 2px var(--color-accent);
 }
+
+/* Tracker scrollable area */
+.tracker-scroll {
+  overflow: auto;
+  max-height: calc(100vh - 180px);
+  scrollbar-color: #d4c9b5 transparent;
+}
+.tracker-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.tracker-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.tracker-scroll::-webkit-scrollbar-thumb {
+  background: #d4c9b5;
+  border-radius: 3px;
+}
+.tracker-scroll::-webkit-scrollbar-thumb:hover {
+  background: #b5a896;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes scaleIn {
+  from { opacity: 0; transform: scale(0.96); }
+  to { opacity: 1; transform: scale(1); }
+}
+.animate-fade-in { animation: fadeIn 0.2s ease-out; }
+.animate-scale-in { animation: scaleIn 0.15s ease-out; }
