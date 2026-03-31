@@ -197,7 +197,7 @@ export default function GiftTracker({ username, onLogout, addToast }: GiftTracke
 
   if (!data) {
     return (
-      <div className="flex items-center justify-center h-screen text-muted">
+      <div className="flex-1 flex items-center justify-center text-muted">
         Loading...
       </div>
     );
@@ -234,7 +234,7 @@ export default function GiftTracker({ username, onLogout, addToast }: GiftTracke
   const emptyState = data.gifts.length === 0;
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="flex-1 flex flex-col">
       {/* Header */}
       <header className="bg-surface border-b border-border px-3 sm:px-5 py-3">
         {/* Top bar: logo + actions */}

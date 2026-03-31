@@ -47,3 +47,12 @@ Deploy to [Vercel](https://stardewvalley-gift-tracker.vercel.app):
 1. Import the repo
 2. Add the environment variables from `.env.example`
 3. Deploy
+
+## Credits
+
+- Game data sourced from the [Stardew Valley Wiki](https://stardewvalleywiki.com)
+- [Stardew Valley](https://www.stardewvalley.net/) is developed by [ConcernedApe](https://twitter.com/ConcernedApe)
+
+## Author
+
+**mathildahere** — [mathilda.here@gmail.com](mailto:mathilda.here@gmail.com)

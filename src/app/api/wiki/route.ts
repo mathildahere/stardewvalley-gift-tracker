@@ -11,16 +11,35 @@ const ALL_VILLAGERS = [
   "Vincent", "Willy", "Wizard",
 ];
 
+const WIKI_ALIASES: Record<string, string> = {
+  "White Egg": "Egg",
+  "Brown Egg": "Egg",
+  "Large White Egg": "Large_Egg",
+  "Large Brown Egg": "Large_Egg",
+  "Large Egg": "Large_Egg",
+  "Void Egg": "Void_Egg",
+  "Dinosaur Egg": "Dinosaur_Egg",
+  "Golden Egg": "Golden_Egg",
+  "Large Goat Milk": "Large_Goat_Milk",
+  "Goat Milk": "Goat_Milk",
+  "Large Milk": "Large_Milk",
+  "Duck Egg": "Duck_Egg",
+  "Ostrich Egg": "Ostrich_Egg",
+};
+
 export async function GET(request: NextRequest) {
   const gift = request.nextUrl.searchParams.get("gift");
   if (!gift) {
     return NextResponse.json({ error: "Missing gift parameter" }, { status: 400 });
   }
 
-  const wikiName = gift
+  const titleCased = gift
     .split(" ")
     .map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
-    .join("_");
+    .join(" ");
+
+  const wikiName = WIKI_ALIASES[titleCased]
+    ?? titleCased.replace(/ /g, "_");
 
   try {
     const res = await fetch(`https://stardewvalleywiki.com/${encodeURIComponent(wikiName)}`, {
